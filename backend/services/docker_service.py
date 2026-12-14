@@ -78,6 +78,50 @@ def _get_container_image_tag(container) -> str:
     except Exception:
         return "N/A"
 
+CATEGORY_KEYWORDS = {
+    "DATABASE": {
+        "label": "Bases de Datos",
+        "icon": "database",
+        "keywords": ["mysql", "mariadb", "postgres", "postgresql", "pgsql", "redis", "valkey", "mongo", "mongodb", "elasticsearch", "sqlite", "clickhouse", "cockroach", "cassandra", "meilisearch", "neo4j", "memcached", "supabase", "pocketbase"]
+    },
+    "MEDIA": {
+        "label": "Películas y Media",
+        "icon": "movie",
+        "keywords": ["plex", "jellyfin", "emby", "radarr", "sonarr", "lidarr", "bazarr", "prowlarr", "tautulli", "overseerr", "jellyseerr", "transmission", "qbittorrent", "deluge", "sabnzbd", "rtorrent", "stremio", "navidrome", "airsonic"]
+    },
+    "CLOUD": {
+        "label": "Nube y Archivos",
+        "icon": "cloud",
+        "keywords": ["nextcloud", "owncloud", "seafile", "minio", "syncthing", "rclone", "duplicati", "s3", "filebrowser", "samba", "immich", "photoprism"]
+    },
+    "WEB": {
+        "label": "Servidores Web",
+        "icon": "language",
+        "keywords": ["nginx", "apache", "caddy", "traefik", "cloudflare", "cloudflared", "npm", "nginx-proxy-manager", "haproxy", "envoy", "wordpress", "ghost", "drupal", "joomla", "hugo", "astro"]
+    },
+    "APP": {
+        "label": "Aplicaciones Web",
+        "icon": "apps",
+        "keywords": ["portainer", "grafana", "prometheus", "uptime-kuma", "vaultwarden", "bitwarden", "home-assistant", "homeassistant", "pihole", "adguard", "n8n", "nocodb", "node-red", "metabase", "inframonitor", "jenkins", "gitlab", "gitea"]
+    }
+}
+
+def categorize_container(container_name: str, image_name: str = "") -> Dict[str, str]:
+    text = f"{container_name} {image_name}".lower()
+    for cat_code, cat_info in CATEGORY_KEYWORDS.items():
+        for kw in cat_info["keywords"]:
+            if kw in text:
+                return {
+                    "category": cat_code,
+                    "category_label": cat_info["label"],
+                    "category_icon": cat_info["icon"]
+                }
+    return {
+        "category": "OTHER",
+        "category_label": "Otros Servicios",
+        "category_icon": "dns"
+    }
+
 def list_containers() -> List[Dict[str, Any]]:
     """
     Retorna la lista de contenedores con sus métricas calculadas.
@@ -125,6 +169,7 @@ def list_containers() -> List[Dict[str, Any]]:
             c_status = getattr(c, "status", "unknown")
             c_stats = stats_map.get(cid, {"cpu_usage": 0.0, "ram_usage": 0.0})
             image_tag = _get_container_image_tag(c)
+            cat_info = categorize_container(c_name, image_tag)
 
             result.append({
                 "id": cid,
@@ -132,7 +177,10 @@ def list_containers() -> List[Dict[str, Any]]:
                 "status": c_status,
                 "cpu_usage": c_stats["cpu_usage"],
                 "ram_usage": c_stats["ram_usage"],
-                "image": image_tag
+                "image": image_tag,
+                "category": cat_info["category"],
+                "category_label": cat_info["category_label"],
+                "category_icon": cat_info["category_icon"]
             })
         except Exception as ex:
             logger.warning(f"Error parseando contenedor: {ex}")
@@ -143,7 +191,10 @@ def list_containers() -> List[Dict[str, Any]]:
                     "status": getattr(c, "status", "unknown"),
                     "cpu_usage": 0.0,
                     "ram_usage": 0.0,
-                    "image": "N/A"
+                    "image": "N/A",
+                    "category": "OTHER",
+                    "category_label": "Otros Servicios",
+                    "category_icon": "dns"
                 })
             except Exception:
                 pass
@@ -157,6 +208,7 @@ def get_container_info(container_id: str) -> Dict[str, Any]:
     container = client.containers.get(container_id)
     c_stats = _get_single_container_stats(container)
     image_tag = _get_container_image_tag(container)
+    cat_info = categorize_container(container.name, image_tag)
     return {
         "id": container.short_id,
         "name": container.name,
@@ -164,8 +216,12 @@ def get_container_info(container_id: str) -> Dict[str, Any]:
         "cpu_usage": c_stats["cpu_usage"],
         "ram_usage": c_stats["ram_usage"],
         "image": image_tag,
+        "category": cat_info["category"],
+        "category_label": cat_info["category_label"],
+        "category_icon": cat_info["category_icon"],
         "created": container.attrs.get("Created")
     }
+
 
 def start_container(container_id: str) -> Dict[str, str]:
     client = get_docker_client()

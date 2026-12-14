@@ -8,6 +8,10 @@ class ContainerBase(BaseModel):
     cpu_usage: float = 0.0
     ram_usage: float = 0.0
     image: Optional[str] = None
+    category: Optional[str] = "OTHER"
+    category_label: Optional[str] = "Otros Servicios"
+    category_icon: Optional[str] = "dns"
+
 
 class ContainerInfo(ContainerBase):
     created: Optional[str] = None
