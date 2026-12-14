@@ -1,3 +1,4 @@
+import socket
 from fastapi import APIRouter, HTTPException, Depends, Request, status
 import httpx
 import subprocess
@@ -7,8 +8,9 @@ import urllib.parse
 from typing import List, Dict, Any, Optional
 
 from schemas.system_schemas import (
-    SystemStats, HealthCheckResponse, Alert, SystemLog, CommandRequest, CommandResponse, PowerActionResponse
+    SystemStats, HealthCheckResponse, Alert, SystemLog, CommandRequest, CommandResponse, PowerActionResponse, AuthVerifyResponse
 )
+
 from schemas.docker_schemas import (
     ContainerBase, ContainerInfo, ContainerActionResponse, PruneResponse, LogsResponse
 )
@@ -83,6 +85,20 @@ router = APIRouter(prefix="/api/v1", dependencies=[Depends(verify_api_key)], tag
 # ==============================================================================
 # 2.1 Métricas del Sistema Host
 # ==============================================================================
+
+@router.get("/auth/verify", response_model=AuthVerifyResponse)
+@router.post("/auth/verify", response_model=AuthVerifyResponse)
+def verify_auth():
+    """
+    Endpoint ligero para validar las credenciales del servidor (X-API-Key).
+    Retorna el id y nombre del servidor al ser autenticado.
+    """
+    return {
+        "authenticated": True,
+        "server_id": os.getenv("SERVER_ID", "default-server-id"),
+        "server_name": os.getenv("SERVER_NAME", socket.gethostname()),
+        "version": "1.0.0"
+    }
 
 @router.get("/system/stats", response_model=SystemStats)
 def system_stats():

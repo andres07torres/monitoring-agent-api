@@ -2,6 +2,8 @@ from pydantic import BaseModel
 from typing import Optional, List, Dict, Any
 
 class SystemStats(BaseModel):
+    server_id: Optional[str] = None
+    server_name: Optional[str] = None
     cpu_percent: float
     cpu_cores: int
     cpu_frequency: float
@@ -18,6 +20,13 @@ class SystemStats(BaseModel):
     protected_ports: str
     zero_trust_tunnel: str
     timestamp: Optional[str] = None
+
+class AuthVerifyResponse(BaseModel):
+    authenticated: bool
+    server_id: str
+    server_name: str
+    version: str
+
 
 class HealthCheckResponse(BaseModel):
     status: int

@@ -28,11 +28,12 @@ if [ ! -f .env ]; then
     fi
 fi
 
-# Validar o generar clave secreta aleatoria en .env si está vacía
+# Validar o generar clave secreta e id de servidor en .env si están vacíos
 SECRET_KEY=$(python3 -c "
 import sys, os
 sys.path.append(os.path.join(os.getcwd(), 'backend'))
-from main import ensure_api_secret_key
+from main import ensure_api_secret_key, ensure_server_id
+ensure_server_id('.env')
 print(ensure_api_secret_key('.env'))
 ")
 chmod 600 .env
@@ -81,7 +82,12 @@ echo "================================================="
 echo "✅ El orquestador está corriendo en segundo plano."
 echo "✅ Se iniciará automáticamente si el servidor se reinicia."
 echo ""
-echo "📱🔑 TU CLAVE SECRETA PARA LA APP MÓVIL ES:"
-echo "-------------------------------------------------"
-echo "$SECRET_KEY"
-echo "-------------------------------------------------"
+python3 -c "
+import sys, os
+sys.path.append(os.path.join(os.getcwd(), 'backend'))
+from main import print_onboarding_qr
+import dotenv
+dotenv.load_dotenv('.env')
+print_onboarding_qr(os.getenv('SERVER_ID', ''), os.getenv('API_SECRET_KEY', ''), int(os.getenv('API_PORT', 8001)))
+"
+

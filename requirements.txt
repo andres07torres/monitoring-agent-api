@@ -5,3 +5,5 @@ psutil
 websockets
 python-dotenv
 httpx
+qrcode
+

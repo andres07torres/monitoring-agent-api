@@ -3,11 +3,13 @@ from collections import deque
 from datetime import datetime, timezone
 import os
 import platform
+import socket
 import subprocess
 import threading
 import time
 import logging
 from typing import Dict, Any, List, Optional
+
 
 logger = logging.getLogger(__name__)
 
@@ -446,8 +448,12 @@ def get_system_stats() -> Dict[str, Any]:
             disk_total_gb = 0.0
 
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    server_id = os.getenv("SERVER_ID", "default-server-id")
+    server_name = os.getenv("SERVER_NAME", socket.gethostname())
 
     return {
+        "server_id": server_id,
+        "server_name": server_name,
         "cpu_percent": cpu_usage,
         "cpu_cores": cpu_cores,
         "cpu_frequency": cpu_freq,
@@ -460,6 +466,7 @@ def get_system_stats() -> Dict[str, Any]:
         **get_system_metadata(),
         "timestamp": now_iso
     }
+
 
 def get_system_alerts() -> List[Dict[str, Any]]:
     """
