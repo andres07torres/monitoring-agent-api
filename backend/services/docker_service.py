@@ -150,8 +150,8 @@ def list_containers() -> List[Dict[str, Any]]:
         with ThreadPoolExecutor(max_workers=max_workers) as executor:
             future_to_cid = {executor.submit(_get_single_container_stats, c): c.short_id for c in running_containers}
             try:
-                # Timeout global de 2.5s para no bloquear peticiones móviles
-                for future in as_completed(future_to_cid, timeout=2.5):
+                # Timeout global optimizado de 1.0s para respuesta ultra-rápida
+                for future in as_completed(future_to_cid, timeout=1.0):
                     cid = future_to_cid[future]
                     try:
                         stats_map[cid] = future.result()
@@ -160,6 +160,7 @@ def list_containers() -> List[Dict[str, Any]]:
             except Exception:
                 # Si se alcanza el timeout global, los pendientes quedan con 0.0
                 pass
+
 
     result = []
     for c in containers:
